@@ -1,6 +1,8 @@
 import Hero from "./components/Hero";
 import HowItAllBegan from "./components/HowItAllBegan";
 import WhyBlockstarsExists from "./components/WhyBlockstarsExists";
+import WhereWeAreHeaded from "./components/WhereWeAreHeaded";
+import HowItWorks from "./components/HowItWorks";
 
 export default function Home() {
   return (
@@ -8,6 +10,8 @@ export default function Home() {
       <Hero />
       <HowItAllBegan />
       <WhyBlockstarsExists />
+      <WhereWeAreHeaded />
+      <HowItWorks />
     </main>
   );
 }
