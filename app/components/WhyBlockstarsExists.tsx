@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FaMedal, FaLightbulb, FaUsers, FaScroll } from 'react-icons/fa';
 
 interface CardProps {
@@ -12,12 +12,16 @@ interface CardProps {
   startAngle: number;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
+  index: number;
+  cardRef: (el: HTMLDivElement | null) => void;
+  isVisible: boolean;
 }
 
-const Card = ({ icon, title, description, isAnyCardHovered, isMobile, startAngle, onMouseEnter, onMouseLeave }: CardProps) => {
+const Card = ({ icon, title, description, isAnyCardHovered, isMobile, startAngle, onMouseEnter, onMouseLeave, index, cardRef, isVisible }: CardProps) => {
   return (
     <div 
-      className="group relative rounded-lg card-lift"
+      ref={cardRef}
+      className={`group relative rounded-lg card-lift ${isMobile ? `mobile-card ${isVisible ? 'animate-in' : 'animate-out'}` : ''}`}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
@@ -102,6 +106,30 @@ const Card = ({ icon, title, description, isAnyCardHovered, isMobile, startAngle
           }
         }
         
+        /* Mobile: Slide-in animations from bottom */
+        @media (max-width: 767px) {
+          .mobile-card.animate-out {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+          }
+          
+          .mobile-card.animate-in {
+            animation: slideInFromBottom 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          }
+          
+          @keyframes slideInFromBottom {
+            from {
+              transform: translateY(100%);
+              opacity: 0;
+            }
+            to {
+              transform: translateY(0);
+              opacity: 1;
+            }
+          }
+        }
+        
       `}</style>
     </div>
   );
@@ -110,6 +138,8 @@ const Card = ({ icon, title, description, isAnyCardHovered, isMobile, startAngle
 export default function WhyBlockstarsExists() {
   const [isAnyCardHovered, setIsAnyCardHovered] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [visibleCards, setVisibleCards] = useState<Set<number>>(new Set());
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -119,6 +149,79 @@ export default function WhyBlockstarsExists() {
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // Intersection Observer for mobile animations
+  useEffect(() => {
+    if (!isMobile) {
+      // On desktop, all cards are visible immediately
+      setVisibleCards(new Set([0, 1, 2, 3]));
+      return;
+    }
+
+    const observers: IntersectionObserver[] = [];
+    let timeoutId: number | null = null;
+
+    timeoutId = window.setTimeout(() => {
+      const initiallyVisible = new Set<number>();
+      
+      // First, check which cards are already in viewport
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+
+        // Get bounding rect before any transforms
+        const rect = card.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        
+        // Check if card is in viewport (even if it will be translated off-screen)
+        // We check the original position in the layout
+        const isInViewport = rect.top < viewportHeight + 200 && rect.bottom > -200;
+        
+        if (isInViewport && index <= 1) {
+          // Show first 2 cards if they're near viewport
+          initiallyVisible.add(index);
+        }
+      });
+
+      // Set initially visible cards
+      if (initiallyVisible.size === 0) {
+        initiallyVisible.add(0); // At least show first card
+      }
+      setVisibleCards(initiallyVisible);
+
+      // Set up observers for all cards
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                setVisibleCards((prev) => {
+                  const newSet = new Set(prev);
+                  newSet.add(index);
+                  return newSet;
+                });
+              }
+            });
+          },
+          {
+            threshold: 0.05, // Trigger when 5% of card is visible
+            rootMargin: '200px 0px 200px 0px', // Extended margin to detect cards even when translated
+          }
+        );
+
+        observer.observe(card);
+        observers.push(observer);
+      });
+    }, 300);
+
+    return () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+      observers.forEach((observer) => observer.disconnect());
+    };
+  }, [isMobile]);
 
   const cards = [
     {
@@ -173,6 +276,11 @@ export default function WhyBlockstarsExists() {
               startAngle={card.startAngle}
               onMouseEnter={() => setIsAnyCardHovered(true)}
               onMouseLeave={() => setIsAnyCardHovered(false)}
+              index={index}
+              cardRef={(el) => {
+                cardRefs.current[index] = el;
+              }}
+              isVisible={visibleCards.has(index)}
             />
           ))}
         </div>
