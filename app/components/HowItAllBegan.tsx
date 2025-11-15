@@ -28,7 +28,7 @@ export default function HowItAllBegan() {
   return (
     <section 
       ref={sectionRef}
-      className="relative w-full min-h-screen py-16 md:py-24 lg:py-32 overflow-hidden"
+      className="relative w-full min-h-screen py-16 md:py-24 lg:py-15 overflow-hidden"
       style={{
         background: `
           radial-gradient(circle 500px at 75% bottom, 
@@ -100,12 +100,30 @@ export default function HowItAllBegan() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Left Section - Text Content */}
           <div className="relative z-10">
+            {/* Golden illumination background - emanating from middle of paragraph */}
+            <div 
+              className="absolute inset-0 -z-10 rounded-lg pointer-events-none"
+              style={{
+                background: `
+                  radial-gradient(ellipse 600px 800px at center 60%, 
+                    rgba(212, 175, 55, 0.25) 0%, 
+                    rgba(212, 175, 55, 0.2) 10%, 
+                    rgba(184, 134, 11, 0.15) 20%, 
+                    rgba(139, 90, 43, 0.12) 35%, 
+                    rgba(101, 67, 33, 0.08) 50%, 
+                    rgba(50, 35, 20, 0.05) 70%, 
+                    transparent 100%
+                  )
+                `,
+              }}
+            />
+            
             <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-4">
               How It All Began
             </h2>
             <div className="w-20 h-1 bg-[#D4AF37] mb-8"></div>
             
-            <div className="space-y-6 text-white/90 text-base sm:text-lg md:text-xl leading-relaxed">
+            <div className="space-y-6 text-white/90 text-base sm:text-lg md:text-xl leading-relaxed relative z-10">
               <p>
                 In the rapidly evolving world of Web3, we noticed something important was missing: 
                 recognition for the real builders, the authentic creators who are pushing the boundaries 
@@ -140,7 +158,7 @@ export default function HowItAllBegan() {
             {/* Image Container */}
             <div className="relative z-10 w-full h-full flex items-center justify-center">
               <Image
-                src="/images/HowIt_All_Began_Image.png"
+                src="/images/How_It_All_Began_Image.png"
                 alt="How It All Began"
                 width={800}
                 height={600}
