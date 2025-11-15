@@ -3,16 +3,158 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
-// Floating particles component
-const FloatingParticle = ({ delay, duration, startX, startY }: { delay: number; duration: number; startX: number; startY: number }) => {
+// Floating particles component with mouse tracking
+const FloatingParticle = ({ 
+  id, 
+  mouseX, 
+  mouseY, 
+  mouseActive,
+  rowIndex,
+  positionInRow,
+  containerWidth, 
+  containerHeight 
+}: { 
+  id: number; 
+  mouseX: number; 
+  mouseY: number;
+  mouseActive: boolean;
+  rowIndex: number;
+  positionInRow: number;
+  containerWidth: number;
+  containerHeight: number;
+}) => {
+  const particleRef = useRef<HTMLDivElement>(null);
+  const positionRef = useRef({ x: Math.random() * 100, y: Math.random() * 100 });
+  const velocityRef = useRef({ x: 0, y: 0 });
+  const mousePosRef = useRef({ x: mouseX, y: mouseY });
+  
+  // Row-based positioning: rows further back are further from mouse
+  const rowDistance = rowIndex * 12 + 8; // Each row is 12px further back, starting at 8px (better spacing)
+  
+  // Spacing within row: distribute particles evenly around the circle
+  const particlesPerRow = 10; // Particles per row for even distribution
+  const angleInRow = (positionInRow / particlesPerRow) * Math.PI * 2;
+  const baseAngle = useRef(angleInRow + (Math.random() - 0.5) * 0.2); // Base angle with slight variation
+  const offsetDistance = useRef(rowDistance + (Math.random() - 0.5) * 2); // Distance based on row + small variation
+  const speed = useRef(0.015 + Math.random() * 0.01); // Slower, more sluggish
+
+  // Independent movement when mouse is idle
+  const wanderTargetRef = useRef({ x: Math.random() * 100, y: Math.random() * 100 });
+  const wanderAngleRef = useRef(Math.random() * Math.PI * 2);
+  const wanderSpeedRef = useRef(0.5 + Math.random() * 0.5); // Different speed for each particle
+  const lastWanderUpdateRef = useRef(0);
+
+  useEffect(() => {
+    if (!particleRef.current || containerWidth === 0 || containerHeight === 0) return;
+
+    let animationFrame: number;
+    let lastTime = performance.now();
+
+    const animate = (currentTime: number) => {
+      const delta = Math.min((currentTime - lastTime) / 1000, 0.1); // Cap delta time
+      lastTime = currentTime;
+
+      if (mouseActive) {
+        // Update mouse position ref smoothly (slower for sluggishness, even slower for back rows)
+        // Back rows follow slower to create the row effect (they lag behind)
+        const followSpeed = 0.05 / (1 + rowIndex * 0.4); // Back rows follow progressively slower
+        mousePosRef.current.x += (mouseX - mousePosRef.current.x) * followSpeed;
+        mousePosRef.current.y += (mouseY - mousePosRef.current.y) * followSpeed;
+
+        // Calculate target position based on row formation
+        // Particles in a row are arranged in a circle around the mouse
+        const offsetX = Math.cos(baseAngle.current) * offsetDistance.current;
+        const offsetY = Math.sin(baseAngle.current) * offsetDistance.current;
+        
+        const targetX = (mousePosRef.current.x / containerWidth) * 100 + (offsetX / containerWidth) * 100;
+        const targetY = (mousePosRef.current.y / containerHeight) * 100 + (offsetY / containerHeight) * 100;
+
+        // Smooth easing towards target (organic motion)
+        const dx = targetX - positionRef.current.x;
+        const dy = targetY - positionRef.current.y;
+        
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        // Apply smooth acceleration/deceleration with distance-based speed (sluggish)
+        // Back rows move slower to maintain row formation
+        const rowSpeedMultiplier = 1 / (1 + rowIndex * 0.2); // Back rows are slower
+        const attractionStrength = Math.min(distance * 0.01, 0.08) * rowSpeedMultiplier; // Reduced for sluggishness
+        velocityRef.current.x += dx * attractionStrength * delta * 60;
+        velocityRef.current.y += dy * attractionStrength * delta * 60;
+      } else {
+        // Independent movement when mouse is idle
+        // Update wander target every 2-4 seconds
+        if (currentTime - lastWanderUpdateRef.current > (2000 + Math.random() * 2000)) {
+          // Random new direction
+          wanderAngleRef.current = Math.random() * Math.PI * 2;
+          // Move in that direction
+          const newX = positionRef.current.x + Math.cos(wanderAngleRef.current) * (10 + Math.random() * 20);
+          const newY = positionRef.current.y + Math.sin(wanderAngleRef.current) * (10 + Math.random() * 20);
+          wanderTargetRef.current = {
+            x: Math.max(0, Math.min(100, newX)),
+            y: Math.max(0, Math.min(100, newY)),
+          };
+          lastWanderUpdateRef.current = currentTime;
+        }
+
+        // Move towards wander target
+        const dx = wanderTargetRef.current.x - positionRef.current.x;
+        const dy = wanderTargetRef.current.y - positionRef.current.y;
+        
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance > 1) {
+          // Apply gentle movement towards wander target
+          velocityRef.current.x += dx * 0.005 * wanderSpeedRef.current * delta * 60;
+          velocityRef.current.y += dy * 0.005 * wanderSpeedRef.current * delta * 60;
+        } else {
+          // Add some random small velocity for organic motion
+          velocityRef.current.x += (Math.random() - 0.5) * 0.1;
+          velocityRef.current.y += (Math.random() - 0.5) * 0.1;
+        }
+      }
+      
+      // Add damping for smooth, organic motion (more sluggish)
+      velocityRef.current.x *= 0.92;
+      velocityRef.current.y *= 0.92;
+
+      // Update position
+      positionRef.current.x += velocityRef.current.x * delta * 60;
+      positionRef.current.y += velocityRef.current.y * delta * 60;
+
+      // Keep particles within bounds
+      positionRef.current.x = Math.max(0, Math.min(100, positionRef.current.x));
+      positionRef.current.y = Math.max(0, Math.min(100, positionRef.current.y));
+
+      // Apply to DOM
+      if (particleRef.current) {
+        particleRef.current.style.left = `${positionRef.current.x}%`;
+        particleRef.current.style.top = `${positionRef.current.y}%`;
+      }
+
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+
+    return () => {
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+      }
+    };
+  }, [mouseX, mouseY, mouseActive, containerWidth, containerHeight]);
+
   return (
     <div
-      className="absolute w-1 h-1 bg-[#D4AF37] rounded-full opacity-40"
+      ref={particleRef}
+      className="absolute bg-[#D4AF37] rounded-full opacity-50 z-10 pointer-events-none"
       style={{
-        left: `${startX}%`,
-        top: `${startY}%`,
-        animation: `float ${duration}s ease-in-out infinite`,
-        animationDelay: `${delay}s`,
+        width: '2px',
+        height: '2px',
+        left: `${positionRef.current.x}%`,
+        top: `${positionRef.current.y}%`,
+        transition: 'none', // Disable CSS transitions for smooth animation
+        boxShadow: '0 0 3px rgba(212,175,55,0.8)',
       }}
     />
   );
@@ -33,23 +175,81 @@ const SpotlightGlow = () => {
 
 export default function Hero() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [mouseActive, setMouseActive] = useState(false);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const heroRef = useRef<HTMLDivElement>(null);
+  const mouseTimeoutRef = useRef<number | null>(null);
 
+  // Track mouse position relative to container
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (heroRef.current) {
         const rect = heroRef.current.getBoundingClientRect();
         setMousePosition({
-          x: ((e.clientX - rect.left) / rect.width - 0.5) * 20,
-          y: ((e.clientY - rect.top) / rect.height - 0.5) * 20,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
         });
+        setMouseActive(true);
+        
+        // Clear existing timeout
+        if (mouseTimeoutRef.current !== null) {
+          window.clearTimeout(mouseTimeoutRef.current);
+        }
+        
+        // Set mouse inactive after 500ms of no movement
+        mouseTimeoutRef.current = window.setTimeout(() => {
+          setMouseActive(false);
+        }, 500);
+      }
+    };
+
+    // Initialize mouse position to center when mouse leaves
+    const handleMouseLeave = () => {
+      if (heroRef.current) {
+        const rect = heroRef.current.getBoundingClientRect();
+        setMousePosition({
+          x: rect.width / 2,
+          y: rect.height / 2,
+        });
+        setMouseActive(false);
+        
+        if (mouseTimeoutRef.current !== null) {
+          window.clearTimeout(mouseTimeoutRef.current);
+        }
+      }
+    };
+
+    // Update container size on resize
+    const updateContainerSize = () => {
+      if (heroRef.current) {
+        const rect = heroRef.current.getBoundingClientRect();
+        setContainerSize({ width: rect.width, height: rect.height });
       }
     };
 
     const hero = heroRef.current;
     if (hero) {
+      updateContainerSize(); // Initial size
+      
+      // Set initial mouse position to center immediately
+      const rect = hero.getBoundingClientRect();
+      setMousePosition({
+        x: rect.width / 2,
+        y: rect.height / 2,
+      });
+      
       hero.addEventListener('mousemove', handleMouseMove);
-      return () => hero.removeEventListener('mousemove', handleMouseMove);
+      hero.addEventListener('mouseleave', handleMouseLeave);
+      window.addEventListener('resize', updateContainerSize);
+      
+      return () => {
+        hero.removeEventListener('mousemove', handleMouseMove);
+        hero.removeEventListener('mouseleave', handleMouseLeave);
+        window.removeEventListener('resize', updateContainerSize);
+        if (mouseTimeoutRef.current !== null) {
+          window.clearTimeout(mouseTimeoutRef.current);
+        }
+      };
     }
   }, []);
 
@@ -65,34 +265,107 @@ export default function Hero() {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const particleCount = isMobile ? 12 : 20;
-  const particles = Array.from({ length: particleCount }, (_, i) => ({
-    id: i,
-    delay: Math.random() * 5,
-    duration: 3 + Math.random() * 4,
-    startX: Math.random() * 100,
-    startY: Math.random() * 100,
-  }));
+  const particleCount = isMobile ? 80 : 150;
+  const particlesPerRow = 10; // Particles per row for even distribution
+  const particles = Array.from({ length: particleCount }, (_, i) => {
+    const rowIndex = Math.floor(i / particlesPerRow);
+    const positionInRow = i % particlesPerRow;
+    return {
+      id: i,
+      rowIndex,
+      positionInRow,
+    };
+  });
 
   return (
     <section 
       ref={heroRef}
-      className="relative w-full bg-[#0A0A0A] overflow-hidden"
-      style={{ height: 'calc(100vh - 4rem)', minHeight: 'calc(100vh - 4rem)', marginTop: '4rem' }}
+      className="relative w-full overflow-hidden"
+      style={{ 
+        height: 'calc(100vh - 4rem)', 
+        minHeight: 'calc(100vh - 4rem)', 
+        marginTop: '4rem',
+        background: `
+          radial-gradient(circle 400px at center bottom, 
+            rgba(212, 175, 55, 0.95) 0%, 
+            rgba(212, 175, 55, 0.9) 8%, 
+            rgba(184, 134, 11, 0.75) 16%, 
+            rgba(139, 90, 43, 0.55) 28%, 
+            rgba(101, 67, 33, 0.35) 42%, 
+            transparent 60%
+          ),
+          radial-gradient(ellipse 800px 1400px at center bottom, 
+            rgba(139, 90, 43, 0.3) 0%, 
+            rgba(101, 67, 33, 0.25) 25%, 
+            rgba(50, 35, 20, 0.2) 50%, 
+            transparent 75%
+          ),
+          radial-gradient(ellipse 350px 2200px at center 50%, 
+            rgba(212, 175, 55, 0.6) 0%, 
+            rgba(212, 175, 55, 0.55) 5%, 
+            rgba(184, 134, 11, 0.5) 12%, 
+            rgba(184, 134, 11, 0.45) 18%, 
+            rgba(139, 90, 43, 0.38) 28%, 
+            rgba(139, 90, 43, 0.3) 40%, 
+            rgba(101, 67, 33, 0.22) 55%, 
+            rgba(50, 35, 20, 0.15) 75%, 
+            transparent 100%
+          ),
+          radial-gradient(ellipse 280px 1800px at center 35%, 
+            rgba(212, 175, 55, 0.55) 0%, 
+            rgba(212, 175, 55, 0.5) 8%, 
+            rgba(184, 134, 11, 0.45) 16%, 
+            rgba(139, 90, 43, 0.35) 30%, 
+            rgba(139, 90, 43, 0.28) 45%, 
+            rgba(101, 67, 33, 0.2) 65%, 
+            transparent 85%
+          ),
+          radial-gradient(ellipse 200px 1400px at center 20%, 
+            rgba(212, 175, 55, 0.5) 0%, 
+            rgba(212, 175, 55, 0.45) 10%, 
+            rgba(184, 134, 11, 0.4) 20%, 
+            rgba(139, 90, 43, 0.3) 35%, 
+            rgba(101, 67, 33, 0.2) 55%, 
+            rgba(50, 35, 20, 0.12) 80%, 
+            transparent 100%
+          ),
+          radial-gradient(ellipse 120px 1000px at center top, 
+            rgba(212, 175, 55, 0.45) 0%, 
+            rgba(212, 175, 55, 0.4) 12%, 
+            rgba(184, 134, 11, 0.35) 25%, 
+            rgba(139, 90, 43, 0.25) 45%, 
+            rgba(101, 67, 33, 0.15) 70%, 
+            transparent 100%
+          ),
+          radial-gradient(ellipse 1400px 1000px at center 50%, 
+            rgba(139, 90, 43, 0.15) 0%, 
+            rgba(101, 67, 33, 0.12) 30%, 
+            rgba(50, 35, 20, 0.1) 60%, 
+            transparent 85%
+          ),
+          #000000
+        `,
+      }}
     >
       {/* Animated background elements */}
       <SpotlightGlow />
       
-      {/* Floating particles */}
-      {particles.map((particle) => (
-        <FloatingParticle
-          key={particle.id}
-          delay={particle.delay}
-          duration={particle.duration}
-          startX={particle.startX}
-          startY={particle.startY}
-        />
-      ))}
+      {/* Floating particles - following mouse cursor in rows */}
+      <div className="absolute inset-0 z-10 pointer-events-none">
+        {containerSize.width > 0 && containerSize.height > 0 && particles.map((particle) => (
+          <FloatingParticle
+            key={particle.id}
+            id={particle.id}
+            mouseX={mousePosition.x || containerSize.width / 2}
+            mouseY={mousePosition.y || containerSize.height / 2}
+            mouseActive={mouseActive}
+            rowIndex={particle.rowIndex}
+            positionInRow={particle.positionInRow}
+            containerWidth={containerSize.width}
+            containerHeight={containerSize.height}
+          />
+        ))}
+      </div>
 
       {/* Geometric shapes - subtle background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -123,8 +396,6 @@ export default function Hero() {
       <div 
         className="absolute inset-0 flex items-center justify-center"
         style={{
-          transform: `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px)`,
-          transition: 'transform 0.1s ease-out',
           animation: 'fadeInScale 1.5s ease-out',
         }}
       >
