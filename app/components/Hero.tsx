@@ -369,6 +369,7 @@ export default function Hero() {
 
       {/* Geometric shapes - subtle background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Square 1 - Top Left */}
         <div 
           className="absolute top-20 left-10 w-32 h-32 md:w-48 md:h-48 border border-[#D4AF37] opacity-10 rotate-45"
           style={{
@@ -376,6 +377,8 @@ export default function Hero() {
             transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px)`,
           }}
         />
+        
+        {/* Circle 1 - Bottom Right */}
         <div 
           className="absolute bottom-20 right-10 w-24 h-24 md:w-40 md:h-40 border border-[#D4AF37] opacity-10 rotate-12 rounded-full"
           style={{
@@ -383,11 +386,77 @@ export default function Hero() {
             transform: `translate(${mousePosition.x * -0.1}px, ${mousePosition.y * -0.1}px)`,
           }}
         />
+        
+        {/* Square 2 - Middle Right */}
         <div 
           className="absolute top-1/2 right-20 w-16 h-16 md:w-24 md:h-24 border border-[#D4AF37] opacity-10 rotate-45"
           style={{
             animation: 'float 7s ease-in-out infinite',
             transform: `translate(${mousePosition.x * 0.15}px, ${mousePosition.y * 0.15}px)`,
+          }}
+        />
+        
+        {/* Triangle 1 - Top Right */}
+        <div 
+          className="absolute top-32 right-32 w-0 h-0 border-l-[20px] md:border-l-[30px] border-l-transparent border-r-[20px] md:border-r-[30px] border-r-transparent border-b-[35px] md:border-b-[52px] border-b-[#D4AF37] opacity-10"
+          style={{
+            animation: 'float 9s ease-in-out infinite',
+            transform: `translate(${mousePosition.x * -0.12}px, ${mousePosition.y * 0.12}px) rotate(30deg)`,
+          }}
+        />
+        
+        {/* Hexagon - Bottom Left */}
+        <div 
+          className="absolute bottom-32 left-20 w-20 h-20 md:w-32 md:h-32 border border-[#D4AF37] opacity-10"
+          style={{
+            clipPath: 'polygon(30% 0%, 70% 0%, 100% 50%, 70% 100%, 30% 100%, 0% 50%)',
+            animation: 'float 10s ease-in-out infinite reverse',
+            transform: `translate(${mousePosition.x * 0.08}px, ${mousePosition.y * -0.08}px) rotate(15deg)`,
+          }}
+        />
+        
+        {/* Circle 2 - Top Center */}
+        <div 
+          className="absolute top-40 left-1/2 -translate-x-1/2 w-20 h-20 md:w-28 md:h-28 border border-[#D4AF37] opacity-10 rounded-full"
+          style={{
+            animation: 'float 7.5s ease-in-out infinite',
+            transform: `translate(${mousePosition.x * -0.05}px, ${mousePosition.y * 0.05}px)`,
+          }}
+        />
+        
+        {/* Square 3 - Bottom Center */}
+        <div 
+          className="absolute bottom-40 left-1/2 -translate-x-1/2 w-14 h-14 md:w-20 md:h-20 border border-[#D4AF37] opacity-10 rotate-12"
+          style={{
+            animation: 'float 8.5s ease-in-out infinite reverse',
+            transform: `translate(${mousePosition.x * 0.12}px, ${mousePosition.y * -0.12}px)`,
+          }}
+        />
+        
+        {/* Triangle 2 - Left Middle */}
+        <div 
+          className="absolute top-1/2 left-16 -translate-y-1/2 w-0 h-0 border-l-[15px] md:border-l-[25px] border-l-transparent border-r-[15px] md:border-r-[25px] border-r-transparent border-b-[26px] md:border-b-[43px] border-b-[#D4AF37] opacity-10"
+          style={{
+            animation: 'float 9.5s ease-in-out infinite',
+            transform: `translate(${mousePosition.x * 0.18}px, ${mousePosition.y * -0.18}px) rotate(60deg)`,
+          }}
+        />
+        
+        {/* Diamond - Right Middle */}
+        <div 
+          className="absolute top-1/3 right-32 w-16 h-16 md:w-24 md:h-24 border border-[#D4AF37] opacity-10 rotate-45"
+          style={{
+            animation: 'float 6.5s ease-in-out infinite reverse',
+            transform: `translate(${mousePosition.x * -0.14}px, ${mousePosition.y * 0.14}px)`,
+          }}
+        />
+        
+        {/* Circle 3 - Left Bottom */}
+        <div 
+          className="absolute bottom-32 left-1/4 w-18 h-18 md:w-26 md:h-26 border border-[#D4AF37] opacity-10 rounded-full"
+          style={{
+            animation: 'float 11s ease-in-out infinite',
+            transform: `translate(${mousePosition.x * 0.06}px, ${mousePosition.y * 0.06}px)`,
           }}
         />
       </div>

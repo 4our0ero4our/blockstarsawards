@@ -3,6 +3,8 @@ import HowItAllBegan from "./components/HowItAllBegan";
 import WhyBlockstarsExists from "./components/WhyBlockstarsExists";
 import WhereWeAreHeaded from "./components/WhereWeAreHeaded";
 import HowItWorks from "./components/HowItWorks";
+import CTA from "./components/CTA";
+import Footer from "./components/Footer";
 
 export default function Home() {
   return (
@@ -12,6 +14,8 @@ export default function Home() {
       <WhyBlockstarsExists />
       <WhereWeAreHeaded />
       <HowItWorks />
+      <CTA />
+      <Footer />
     </main>
   );
 }
