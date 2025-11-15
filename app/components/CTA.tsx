@@ -11,7 +11,7 @@ export default function CTA() {
 
     // Create animated particles
     const particleCount = 50;
-    const particles = [];
+    const particles: HTMLDivElement[] = [];
 
     for (let i = 0; i < particleCount; i++) {
       const particle = document.createElement('div');
